@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickCourt — HTML Prototype</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;--card:#fff;--text:#111;--muted:#6b7280;--primary:#111;--ring:#e5e7eb;--accent:#2563eb;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial}
+    body{background:var(--bg);color:var(--text)}
+    a{text-decoration:none;color:inherit}
+    .container{max-width:1100px;margin:0 auto;padding:16px}
+    .nav{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--ring)}
+    .nav-inner{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 16px}
+    .brand{font-weight:800;font-size:20px}
+    .nav-links{display:flex;gap:12px;flex-wrap:wrap}
+    .pill{padding:8px 12px;border:1px solid var(--ring);background:#fff;border-radius:999px}
+    .btn{padding:10px 14px;border-radius:12px;background:var(--primary);color:#fff;border:none;cursor:pointer}
+    .btn.secondary{background:#fff;color:#111;border:1px solid var(--ring)}
+    .btn.small{padding:6px 10px;border-radius:10px}
+    .grid{display:grid;gap:12px}
+    .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{background:var(--card);border:1px solid var(--ring);border-radius:16px;padding:16px}
+    .title{font-weight:800;font-size:24px;margin:0 0 6px}
+    .subtitle{color:var(--muted);font-size:14px;margin:0 0 8px}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--ring);background:#fff}
+    label{font-size:12px;color:var(--muted)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .hidden{display:none !important}
+    .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .venue-card{border:1px solid var(--ring);border-radius:16px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+    .badge{font-size:12px;background:#eef2ff;color:#3730a3;border-radius:999px;padding:4px 8px;display:inline-block}
+    .divider{height:1px;background:var(--ring);margin:8px 0}
+    .muted{color:var(--muted)}
+    .footer{padding:20px;text-align:center;color:var(--muted)}
+    .tabbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .tabbar .pill.active{background:#111;color:#fff}
+    .center{display:flex;align-items:center;justify-content:center}
+    .right{margin-left:auto}
+    .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--ring)}
+    .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .gallery img{width:100%;aspect-ratio:4/3;border-radius:10px;object-fit:cover;border:1px solid var(--ring)}
+    .pagination{display:flex;gap:8px;align-items:center}
+    .kpi{display:flex;flex-direction:column;gap:4px}
+    .kpi .num{font-weight:800;font-size:28px}
+    .table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    .table td,.table th{padding:10px 12px}
+    .table tr{background:#fff;border:1px solid var(--ring)}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media (max-width:800px){.g-3{grid-template-columns:1fr}.g-2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="nav">
+    <div class="nav-inner container">
+      <a href="#/home" class="brand">QuickCourt</a>
+      <div class="nav-links">
+        <a class="pill" href="#/venues">Venues</a>
+        <a class="pill" href="#/bookings">My Bookings</a>
+        <a class="pill" href="#/owner">Owner</a>
+        <a class="pill" href="#/admin">Admin</a>
+        <a class="pill" href="#/profile">Profile</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="app" class="container" aria-live="polite"></main>
+  <div class="footer">BOOK PLAY REPEAT</div>
+
+<script>
+/*************************
+ * MINI STORE (localStorage)
+ *************************/
+const Store = {
+  load(key, def){ try{ return JSON.parse(localStorage.getItem(key)) ?? def }catch{ return def } },
+  save(key, val){ localStorage.setItem(key, JSON.stringify(val)) }
+};
+
+/*************************
+ * MOCK DATA
+ *************************/
+const seed = () => ({
+  users: [
+    {id:'u1', fullName:'Alice Player', email:'alice@qc.dev', password:'alice123', role:'user', avatar:'', isVerified:true},
+    {id:'o1', fullName:'Owen Owner',  email:'owner@qc.dev', password:'owner123', role:'owner', avatar:'', isVerified:true},
+    {id:'a1', fullName:'Ada Admin',   email:'admin@qc.dev', password:'admin123', role:'admin', avatar:'', isVerified:true},
+  ],
+  venues:[
+    {id:'v1', name:'Smash City', shortLocation:'HSR', address:'HSR Layout, Bengaluru', description:'Indoor badminton arena with cushioned floors.', about:'Great lighting and pro-grade nets.', sports:['Badminton'], amenities:['Parking','Drinking Water','Locker'], photos:[p(),p(),p(),p()], ownerId:'o1', isApproved:true, rating:4.6, startingPricePerHour:350},
+    {id:'v2', name:'Goalpost Turf', shortLocation:'Indiranagar', address:'100ft Rd, Indiranagar', description:'5v5 and 7v7 FIFA-size turfs.', about:'Shower + cafe on site.', sports:['Football'], amenities:['Shower','Cafe'], photos:[p(),p(),p(),p()], ownerId:'o1', isApproved:false, rating:4.2, startingPricePerHour:1200},
+    {id:'v3', name:'Topspin TT Hub', shortLocation:'Koramangala', address:'Koramangala 5th blk', description:'Airy table-tennis space.', about:'Robot practice available.', sports:['Table Tennis'], amenities:['AC','Robot'], photos:[p(),p(),p(),p()], ownerId:'o1', isApproved:true, rating:4.8, startingPricePerHour:250},
+  ],
+  courts:[
+    {id:'c1', venueId:'v1', name:'Court A', sportType:'Badminton', pricePerHour:350, openHour:6, closeHour:22, blocks:[]},
+    {id:'c2', venueId:'v1', name:'Court B', sportType:'Badminton', pricePerHour:400, openHour:6, closeHour:22, blocks:[{start:iso(10), end:iso(11), reason:'Maintenance'}]},
+    {id:'c3', venueId:'v3', name:'Table 1', sportType:'Table Tennis', pricePerHour:250, openHour:8, closeHour:21, blocks:[]},
+  ],
+  bookings: []
+});
+
+function p(){
+  // tiny placeholder image (1x1 svg) data URLs with random color
+  const hue = Math.floor(Math.random()*360);
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='hsl(${hue},70%,85%)'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='26' fill='hsl(${hue},40%,25%)'>Photo</text></svg>`)}`
+}
+function iso(addHours=0){ const d=new Date(); d.setHours(d.getHours()+addHours,0,0,0); return d.toISOString(); }
+
+if(!localStorage.getItem('qc_data')){ Store.save('qc_data', seed()); }
+let DB = Store.load('qc_data', seed());
+
+const Auth = {
+  current: Store.load('qc_auth', null),
+  save(){ Store.save('qc_auth', this.current) }
+};
+
+function saveDB(){ Store.save('qc_data', DB); }
+
+/*************************
+ * UTILITIES
+ *************************/
+const $ = (sel,el=document) => el.querySelector(sel);
+const $$ = (sel,el=document) => Array.from(el.querySelectorAll(sel));
+function currency(n){ return `₹${Number(n).toLocaleString()}` }
+function notify(msg){
+  const n = document.createElement('div');
+  n.textContent = msg; n.style.position='fixed'; n.style.bottom='16px'; n.style.left='50%';n.style.transform='translateX(-50%)';
+  n.style.background='#111'; n.style.color='#fff'; n.style.padding='10px 14px'; n.style.borderRadius='12px'; n.style.zIndex='9999';
+  document.body.appendChild(n); setTimeout(()=>n.remove(),1800);
+}
+function requireRole(role){ return Auth.current && Auth.current.role===role }
+function requireLogin(){ return !!Auth.current }
+
+/*************************
+ * ROUTER
+ *************************/
+const routes = {};
+function route(path, render){ routes[path] = render }
+function go(path){ location.hash = path }
+window.addEventListener('hashchange', renderApp);
+
+/*************************
+ * VIEWS
+ *************************/
+route('/home', () => {
+  return `
+    <section class="grid g-2">
+      <div class="card">
+        <h1 class="title">Book local courts fast</h1>
+        <p class="subtitle">Find popular venues and sports near you.</p>
+        <button class="btn" onclick="go('/venues')">Browse Venues</button>
+      </div>
+      <div class="grid g-3">
+        <div class="card center">🏸 Badminton</div>
+        <div class="card center">⚽ Turf</div>
+        <div class="card center">🎾 Table Tennis</div>
+      </div>
+    </section>`
+});
+
+route('/venues', () => {
+  const q = new URLSearchParams(location.hash.split('?')[1]||'');
+  const sport = q.get('sport')||''; const min = Number(q.get('min')||'0'); const max = Number(q.get('max')||'0');
+  const page = Number(q.get('page')||'1'); const pageSize = 6;
+  let items = DB.venues.filter(v=>v.isApproved);
+  if(sport) items = items.filter(v=>v.sports.includes(sport));
+  if(min) items = items.filter(v=>v.startingPricePerHour>=min);
+  if(max) items = items.filter(v=>v.startingPricePerHour<=max);
+  const totalPages = Math.max(1, Math.ceil(items.length/pageSize));
+  const pageItems = items.slice((page-1)*pageSize, page*pageSize);
+
+  const list = pageItems.map(v=>`
+    <a class="venue-card" href="#/venue/${v.id}">
+      <div class="row" style="gap:8px;align-items:center">
+        <span class="badge">${(v.rating??'–')}★</span>
+        <strong>${v.name}</strong>
+        <span class="muted">${v.shortLocation}</span>
+      </div>
+      <div class="muted">Sports: ${v.sports.join(', ')}</div>
+      <div>Starting ${currency(v.startingPricePerHour)}/hr</div>
+    </a>`).join('');
+
+  return `
+  <section class="card">
+    <div class="row">
+      <input id="qSport" list="sports" placeholder="Sport: All" value="${sport}" />
+      <datalist id="sports"><option>Badminton</option><option>Football</option><option>Table Tennis</option><option>Tennis</option></datalist>
+      <input id="qMin" type="number" placeholder="Min Price" value="${min||''}" />
+      <input id="qMax" type="number" placeholder="Max Price" value="${max||''}" />
+      <button class="btn secondary" id="apply">Apply</button>
+    </div>
+    <div class="divider"></div>
+    <div class="list">${list || '<div class="muted">No venues found.</div>'}</div>
+    <div class="divider"></div>
+    <div class="pagination">
+      <button class="btn small secondary" ${page<=1?'disabled':''} onclick="navPage(${page-1})">Prev</button>
+      <span class="muted">Page ${page} / ${totalPages}</span>
+      <button class="btn small secondary" ${page>=totalPages?'disabled':''} onclick="navPage(${page+1})">Next</button>
+    </div>
+  </section>`
+});
+
+window.navPage = (p)=>{
+  const [base, q] = location.hash.split('?');
+  const sp = new URLSearchParams(q||''); sp.set('page', String(p));
+  location.hash = base + '?' + sp.toString();
+}
+
+route('/venue/:id', (params) => {
+  const v = DB.venues.find(x=>x.id===params.id);
+  if(!v || !v.isApproved) return `<div class="card">Venue not found.</div>`;
+  const courts = DB.courts.filter(c=>c.venueId===v.id);
+  return `
+  <section class="grid g-2">
+    <div class="card">
+      <h2 class="title">${v.name}</h2>
+      <p class="subtitle">${v.address}</p>
+      <div class="gallery">${v.photos.map(src=>`<img src="${src}" alt="${v.name}">`).join('')}</div>
+      <div class="divider"></div>
+      <p>${v.description}</p>
+      <p><strong>About:</strong> ${v.about}</p>
+      <p><strong>Amenities:</strong> ${v.amenities.join(', ')}</p>
+      <p><strong>Sports:</strong> ${v.sports.join(', ')}</p>
+    </div>
+    <div class="card">
+      <h3 class="title" style="font-size:18px">Courts</h3>
+      ${courts.map(c=>`
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <div><strong>${c.name}</strong> • ${c.sportType}</div>
+            <div class="muted">${currency(c.pricePerHour)}/hour</div>
+          </div>
+          <a class="btn" href="#/book/${c.id}">Book Now</a>
+        </div>
+        <div class="divider"></div>
+      `).join('')}
+    </div>
+  </section>`
+});
+
+route('/book/:courtId', ({courtId}) => {
+  const c = DB.courts.find(x=>x.id===courtId);
+  if(!c) return `<div class='card'>Court not found.</div>`;
+  const v = DB.venues.find(v=>v.id===c.venueId);
+  const today = new Date().toISOString().slice(0,10);
+  return `
+  <section class="card" id="bookForm">
+    <h3 class="title" style="font-size:20px">${v.name} • ${c.name} (${c.sportType})</h3>
+    <div class="row">
+      <div style="flex:1">
+        <label>Date</label>
+        <input id="bDate" type="date" min="${today}" value="${today}">
+      </div>
+      <div style="flex:1">
+        <label>Start</label>
+        <input id="bStart" type="time" value="18:00">
+      </div>
+      <div style="flex:1">
+        <label>End</label>
+        <input id="bEnd" type="time" value="19:00">
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="row">
+      <button class="btn" onclick="confirmBooking('${c.id}')">Confirm & Pay</button>
+      <span class="muted">Opens ${c.openHour}:00 • Closes ${c.closeHour}:00</span>
+    </div>
+  </section>`
+});
+
+window.confirmBooking = (courtId) => {
+  if(!requireLogin()){ notify('Login required'); go('/profile'); return }
+  const c = DB.courts.find(x=>x.id===courtId); const v = DB.venues.find(v=>v.id===c.venueId);
+  const d = $('#bDate').value; const s = $('#bStart').value; const e = $('#bEnd').value;
+  const start = new Date(`${d}T${s}:00`); const end = new Date(`${d}T${e}:00`);
+  if(start.getHours()<c.openHour || end.getHours()>c.closeHour){ notify('Outside operating hours'); return }
+  // check blocks
+  for(const b of c.blocks){ const bs=new Date(b.start), be=new Date(b.end); if(start<be && bs<end){ notify('Time blocked'); return } }
+  // conflicts
+  const conflicts = DB.bookings.filter(b=>b.courtId===c.id && b.status==='booked' && new Date(b.startTime)<end && new Date(b.endTime)>start);
+  if(conflicts.length){ notify('Time slot already booked'); return }
+  const hours = Math.max(1, (end-start)/36e5); const price = Math.round(hours*c.pricePerHour);
+  const booking = { id:'b'+crypto.randomUUID().slice(0,8), userId:Auth.current.id, venueId:v.id, courtId:c.id, sportType:c.sportType, startTime:start.toISOString(), endTime:end.toISOString(), price, status:'booked' };
+  DB.bookings.push(booking); saveDB();
+  notify('Payment success (simulated)'); go('/bookings');
+}
+
+route('/bookings', () => {
+  if(!requireLogin()){ return `<div class='card'>Please <a href='#/profile'>login</a> to view bookings.</div>` }
+  const mine = DB.bookings.filter(b=>b.userId===Auth.current.id).sort((a,b)=>new Date(b.startTime)-new Date(a.startTime));
+  const rows = mine.map(b=>{
+    const v = DB.venues.find(v=>v.id===b.venueId); const c = DB.courts.find(c=>c.id===b.courtId);
+    return `
+      <tr>
+        <td><strong>${v.name}</strong><div class='muted'>${c.name} • ${b.sportType}</div></td>
+        <td>${new Date(b.startTime).toLocaleString()}<div class='muted'>to ${new Date(b.endTime).toLocaleString()}</div></td>
+        <td>${b.status}</td>
+        <td>${currency(b.price)}</td>
+        <td>${new Date(b.startTime)>new Date() && b.status==='booked' ? `<button class='btn small secondary' onclick=cancelBooking('${b.id}')>Cancel</button>`: ''}</td>
+      </tr>`
+  }).join('');
+  return `
+    <section class="card">
+      <h3 class="title" style="font-size:20px">My Bookings</h3>
+      <table class="table">
+        <thead><tr><th>Venue</th><th>Date & Time</th><th>Status</th><th>Total</th><th></th></tr></thead>
+        <tbody>${rows || `<tr><td colspan='5' class='muted'>No bookings yet.</td></tr>`}</tbody>
+      </table>
+    </section>`
+});
+
+window.cancelBooking = (id)=>{
+  const b = DB.bookings.find(x=>x.id===id); if(!b) return; if(new Date(b.startTime)<new Date()) return notify('Cannot cancel past bookings');
+  b.status='cancelled'; saveDB(); renderApp();
+}
+
+route('/profile', () => {
+  const u = Auth.current;
+  return `
+  <section class="grid g-2">
+    <div class="card">
+      <h3 class="title" style="font-size:20px">${u? 'Profile' : 'Create account'}</h3>
+      ${u ? profileForm(u) : signupForm()}
+    </div>
+    <div class="card">
+      <h3 class="title" style="font-size:20px">Login</h3>
+      ${loginForm()}
+    </div>
+  </section>`
+});
+
+function signupForm(){
+  return `
+  <div class="row">
+    <input id="suName" placeholder="Full name">
+    <input id="suEmail" placeholder="Email">
+    <input id="suPwd" type="password" placeholder="Password">
+    <select id="suRole"><option value="user">User</option><option value="owner">Facility Owner</option><option value="admin">Admin</option></select>
+    <button class="btn" onclick="signup()">Sign up</button>
+    <div class="divider"></div>
+    <div class="row">
+      <input id="suOTP" placeholder="Enter OTP">
+      <button class="btn secondary" onclick="verifyOTP()">Verify</button>
+    </div>
+    <p class='muted'>Signup shows a one-time code for this demo.</p>
+  </div>`
+}
+
+window.signup = ()=>{
+  const fullName=$('#suName').value.trim(); const email=$('#suEmail').value.trim(); const password=$('#suPwd').value.trim(); const role=$('#suRole').value;
+  if(DB.users.some(u=>u.email===email)){ notify('Email already registered'); return }
+  const otp = String(Math.floor(100000+Math.random()*900000));
+  DB.users.push({id:'u'+crypto.randomUUID().slice(0,8), fullName, email, password, role, avatar:'', isVerified:false, _otp:otp}); saveDB();
+  notify('OTP: '+otp);
+}
+window.verifyOTP = ()=>{
+  const email=$('#suEmail').value.trim(); const code=$('#suOTP').value.trim();
+  const u = DB.users.find(u=>u.email===email);
+  if(!u){ notify('User not found'); return }
+  if(u._otp!==code){ notify('Invalid OTP'); return }
+  u.isVerified=true; delete u._otp; saveDB(); notify('Verified! You can login.');
+}
+
+function loginForm(){
+  return `
+  <div class="row">
+    <input id="liEmail" placeholder="Email">
+    <input id="liPwd" type="password" placeholder="Password">
+    <button class="btn" onclick="login()">Login</button>
+  </div>
+  <p class='muted'>Demo logins: alice@qc.dev / alice123 • owner@qc.dev / owner123 • admin@qc.dev / admin123</p>`
+}
+
+window.login = ()=>{
+  const email=$('#liEmail').value.trim(); const password=$('#liPwd').value.trim();
+  const u = DB.users.find(u=>u.email===email);
+  if(!u || u.password!==password){ notify('Invalid credentials'); return }
+  if(!u.isVerified){ notify('Account not verified'); return }
+  Auth.current = { id:u.id, fullName:u.fullName, email:u.email, role:u.role, avatar:u.avatar };
+  Auth.save(); notify('Logged in'); renderApp();
+}
+
+function profileForm(u){
+  return `
+  <div class="row" style="align-items:center">
+    <img class="avatar" src="${u.avatar||'https://api.dicebear.com/8.x/initials/svg?seed='+encodeURIComponent(u.fullName)}" alt="avatar">
+    <div><strong>${u.fullName}</strong><div class='muted'>${u.email} • ${u.role}</div></div>
+    <button class="btn secondary right" onclick="logout()">Logout</button>
+  </div>
+  <div class="divider"></div>
+  <div class="row">
+    <input id="pfName" value="${u.fullName}" placeholder="Full name">
+    <input id="pfAvatar" value="${u.avatar||''}" placeholder="Avatar URL (optional)">
+    <button class="btn" onclick="saveProfile()">Save</button>
+  </div>`
+}
+
+window.logout = ()=>{ Auth.current=null; Auth.save(); notify('Logged out'); renderApp(); }
+window.saveProfile = ()=>{
+  const u = DB.users.find(x=>x.id===Auth.current.id); if(!u) return;
+  u.fullName = $('#pfName').value; u.avatar = $('#pfAvatar').value; saveDB();
+  Auth.current.fullName=u.fullName; Auth.current.avatar=u.avatar; Auth.save(); notify('Profile updated'); renderApp();
+}
+
+// OWNER
+route('/owner', () => {
+  if(!requireRole('owner')) return `<div class='card'>Owner login required. Try <a href='#/profile'>logging in</a>.</div>`;
+  const ownedVenues = DB.venues.filter(v=>v.ownerId===Auth.current.id);
+  const venueIds = new Set(ownedVenues.map(v=>v.id));
+  const myBookings = DB.bookings.filter(b=>venueIds.has(b.venueId));
+  const earnings = myBookings.filter(b=>b.status==='booked').reduce((s,b)=>s+b.price,0);
+
+  // Simple trend data by last 7 days
+  const days = [...Array(7)].map((_,i)=>{
+    const d = new Date(); d.setDate(d.getDate()- (6-i)); d.setHours(0,0,0,0);
+    const next = new Date(d); next.setDate(d.getDate()+1);
+    const count = myBookings.filter(b=>new Date(b.startTime)>=d && new Date(b.startTime)<next).length;
+    return {label: d.toLocaleDateString(undefined,{month:'short',day:'numeric'}), value: count}
+  });
+
+  const cards = `
+    <div class="grid g-3">
+      <div class="card kpi"><span class='muted'>Total Bookings</span><span class='num'>${myBookings.length}</span></div>
+      <div class="card kpi"><span class='muted'>Active Courts</span><span class='num'>${DB.courts.filter(c=>venueIds.has(c.venueId)).length}</span></div>
+      <div class="card kpi"><span class='muted'>Earnings (sim)</span><span class='num'>${currency(earnings)}</span></div>
+    </div>`;
+
+  const chart = `<canvas id="trend" height="220" class="card"></canvas>`;
+
+  const manage = `
+    <div class="card">
+      <h3 class="title" style="font-size:18px">Facility Management</h3>
+      <div class="row">
+        <input id="fmId" placeholder="(Optional) Venue ID to edit">
+        <input id="fmName" placeholder="Name">
+        <input id="fmLoc" placeholder="Short Location">
+        <input id="fmAddr" placeholder="Address">
+        <input id="fmSports" placeholder="Sports (comma)">
+        <input id="fmAmenities" placeholder="Amenities (comma)">
+        <button class="btn" onclick="saveVenue()">Save</button>
+      </div>
+      <div class="divider"></div>
+      <div class="list">${ownedVenues.map(v=>`<div class='venue-card'>
+        <div class='row' style='align-items:center;justify-content:space-between'>
+          <div><strong>${v.name}</strong> <span class='badge'>${v.isApproved?'Approved':'Pending'}</span></div>
+          <div class='muted'>${v.shortLocation}</div>
+        </div>
+        <div class='muted'>Sports: ${v.sports.join(', ')}</div>
+        <div class='divider'></div>
+        <h4 style='margin:0 0 6px'>Courts</h4>
+        ${DB.courts.filter(c=>c.venueId===v.id).map(c=>`<div class='row' style='justify-content:space-between'>
+          <div>${c.name} • ${c.sportType} — ${currency(c.pricePerHour)}/hr</div>
+          <button class='btn small secondary' onclick="deleteCourt('${c.id}')">Delete</button>
+        </div>`).join('')||'<div class="muted">No courts yet</div>'}
+        <div class='divider'></div>
+        <div class='row'>
+          <input id='cName_${v.id}' placeholder='Court name'>
+          <input id='cSport_${v.id}' placeholder='Sport type'>
+          <input id='cPrice_${v.id}' type='number' placeholder='Price/hr'>
+          <input id='cOpen_${v.id}' type='number' placeholder='Open hour (0-23)'>
+          <input id='cClose_${v.id}' type='number' placeholder='Close hour (0-23)'>
+          <button class='btn small' onclick="addCourt('${v.id}')">Add Court</button>
+        </div>
+      </div>`).join('')}</div>
+    </div>`;
+
+  return cards + chart + manage
+});
+
+window.addCourt = (venueId)=>{
+  const name=$(`#cName_${venueId}`).value.trim(); const sport=$(`#cSport_${venueId}`).value.trim();
+  const price=Number($(`#cPrice_${venueId}`).value||0); const open=Number($(`#cOpen_${venueId}`).value||6); const close=Number($(`#cClose_${venueId}`).value||22);
+  DB.courts.push({id:'c'+crypto.randomUUID().slice(0,8), venueId, name, sportType:sport, pricePerHour:price, openHour:open, closeHour:close, blocks:[]});
+  const v = DB.venues.find(v=>v.id===venueId); v.startingPricePerHour = Math.min(...DB.courts.filter(c=>c.venueId===venueId).map(c=>c.pricePerHour));
+  saveDB(); notify('Court added'); renderApp();
+}
+window.deleteCourt = (id)=>{ DB.courts = DB.courts.filter(c=>c.id!==id); saveDB(); renderApp(); }
+window.saveVenue = ()=>{
+  const id=$('#fmId').value.trim(); const name=$('#fmName').value.trim(); const shortLocation=$('#fmLoc').value.trim(); const address=$('#fmAddr').value.trim();
+  const sports=$('#fmSports').value.split(',').map(s=>s.trim()).filter(Boolean); const amenities=$('#fmAmenities').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(id){
+    const v = DB.venues.find(v=>v.id===id && v.ownerId===Auth.current.id); if(!v) return notify('Not found / not owned');
+    Object.assign(v,{name,shortLocation,address,sports,amenities});
+  }else{
+    DB.venues.push({id:'v'+crypto.randomUUID().slice(0,8), name, shortLocation, address, description:'', about:'', amenities, sports, photos:[p(),p(),p(),p()], ownerId:Auth.current.id, isApproved:false, rating:4.0, startingPricePerHour:0});
+  }
+  saveDB(); notify('Saved'); renderApp();
+}
+
+// ADMIN
+route('/admin', () => {
+  if(!requireRole('admin')) return `<div class='card'>Admin login required. Try <a href='#/profile'>logging in</a>.</div>`;
+  const users = DB.users;
+  const pending = DB.venues.filter(v=>!v.isApproved);
+  const stats = {
+    totalUsers: users.filter(u=>u.role==='user').length,
+    totalOwners: users.filter(u=>u.role==='owner').length,
+    totalBookings: DB.bookings.length,
+    totalActiveCourts: DB.courts.length,
+  };
+
+  const charts = `<div class='grid g-3'>
+    ${Object.entries(stats).map(([k,v])=>`<div class='card kpi'><span class='muted'>${labelize(k)}</span><span class='num'>${v}</span></div>`).join('')}
+  </div>`;
+
+  const pendingList = pending.map(v=>`
+    <div class='venue-card'>
+      <div class='row' style='justify-content:space-between'>
+        <div><strong>${v.name}</strong><div class='muted'>${v.shortLocation} • Sports: ${v.sports.join(', ')}</div></div>
+        <div class='row'>
+          <button class='btn small' onclick="approveVenue('${v.id}')">Approve</button>
+          <button class='btn small secondary' onclick="rejectVenue('${v.id}')">Reject</button>
+        </div>
+      </div>
+    </div>`).join('') || '<div class="muted">No pending facilities</div>';
+
+  const usersTable = users.map(u=>`<tr>
+    <td>${u.fullName}<div class='muted'>${u.email}</div></td>
+    <td>${u.role}</td>
+    <td>${u.isVerified? 'Verified':'Unverified'}</td>
+    <td><button class='btn small secondary' onclick="alert('Ban/unban simulated')">Ban/Unban</button></td>
+  </tr>`).join('');
+
+  return `
+    ${charts}
+    <section class='card'>
+      <h3 class='title' style='font-size:18px'>Facility Approval</h3>
+      ${pendingList}
+    </section>
+    <section class='card'>
+      <h3 class='title' style='font-size:18px'>Users</h3>
+      <table class='table'>
+        <thead><tr><th>User</th><th>Role</th><th>Status</th><th></th></tr></thead>
+        <tbody>${usersTable}</tbody>
+      </table>
+    </section>`
+});
+
+window.approveVenue = (id)=>{ const v=DB.venues.find(v=>v.id===id); if(!v) return; v.isApproved=true; saveDB(); renderApp(); }
+window.rejectVenue = (id)=>{ DB.venues = DB.venues.filter(v=>v.id!==id); DB.courts = DB.courts.filter(c=>c.venueId!==id); saveDB(); renderApp(); }
+
+function labelize(k){ return k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase()) }
+
+/*************************
+ * SIMPLE CANVAS LINE CHART (owner trends)
+ *************************/
+function drawLineChart(canvasId, points){
+  const c = document.getElementById(canvasId); if(!c) return; const ctx=c.getContext('2d');
+  const w=c.width=c.clientWidth; const h=c.height=c.height; // keep height
+  ctx.clearRect(0,0,w,h);
+  const pad=28; const max=Math.max(1, ...points.map(p=>p.value));
+  // axes
+  ctx.strokeStyle='#e5e7eb'; ctx.beginPath(); ctx.moveTo(pad, h-pad); ctx.lineTo(w-pad, h-pad); ctx.moveTo(pad, pad); ctx.lineTo(pad, h-pad); ctx.stroke();
+  // labels
+  ctx.fillStyle='#6b7280'; ctx.textAlign='center'; ctx.font='12px system-ui';
+  points.forEach((p,i)=>{ const x=pad + i*( (w-2*pad)/(points.length-1||1) ); ctx.fillText(p.label, x, h-8)});
+  // line
+  ctx.strokeStyle='#111'; ctx.lineWidth=2; ctx.beginPath();
+  points.forEach((p,i)=>{
+    const x=pad + i*( (w-2*pad)/(points.length-1||1) ); const y = h-pad - (p.value/max)*(h-2*pad);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    // dot
+    ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+  });
+  ctx.stroke();
+}
+
+/*************************
+ * RENDERER
+ *************************/
+function parsePath(hash){
+  const [path, query] = hash.replace('#','').split('?');
+  const parts = path.split('/').filter(Boolean); // e.g., ['', 'venue','v1'] -> ['venue','v1']
+  return { parts, query };
+}
+
+function renderApp(){
+  if(location.hash===''||location.hash==='#') location.hash = '#/home';
+  const { parts } = parsePath(location.hash);
+  let html='';
+  // static paths
+  const key = `/${parts[0]||'home'}`;
+  if(routes[key]){ html = routes[key](); }
+  // dynamic venue
+  else if(parts[0]==='venue'){ html = routes['/venue/:id']({id:parts[1]}); }
+  else if(parts[0]==='book'){ html = routes['/book/:courtId']({courtId:parts[1]}); }
+  else { html = `<div class='card'>Not Found</div>`}
+  document.getElementById('app').innerHTML = html;
+
+  // bind post-render actions
+  if(key==='/venues'){
+    const apply=$('#apply'); if(apply){ apply.onclick=()=>{
+      const sp = new URLSearchParams(location.hash.split('?')[1]||'');
+      const sport=$('#qSport').value; const min=$('#qMin').value; const max=$('#qMax').value; sp.set('page','1');
+      if(sport) sp.set('sport',sport); else sp.delete('sport');
+      if(min) sp.set('min',min); else sp.delete('min');
+      if(max) sp.set('max',max); else sp.delete('max');
+      location.hash = '#/venues?' + sp.toString();
+    }}
+  }
+  if(key==='/owner'){
+    // compute bookings for trend and draw
+    const ownedVenues = DB.venues.filter(v=>v.ownerId===Auth.current?.id).map(v=>v.id);
+    const myBookings = DB.bookings.filter(b=>ownedVenues.includes(b.venueId));
+    const days = [...Array(7)].map((_,i)=>{
+      const d = new Date(); d.setDate(d.getDate()- (6-i)); d.setHours(0,0,0,0);
+      const next = new Date(d); next.setDate(d.getDate()+1);
+      const count = myBookings.filter(b=>new Date(b.startTime)>=d && new Date(b.startTime)<next).length;
+      return {label: d.toLocaleDateString(undefined,{month:'short',day:'numeric'}), value: count}
+    });
+    drawLineChart('trend', days);
+  }
+}
+
+renderApp();
+</script>
+</body>
+</html>
